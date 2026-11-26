@@ -308,3 +308,73 @@ for i in range(0, len(temperaturas), 7):
 
 print("\n--- Fase 9 -> Representa los resultados ---")
 # Los gráficos de la fase 9 están en el archivo graficos.ipynb (Jupyter Notebook).
+
+print("\n--- Fase 10 -> Controla errores y datos ausentes ---")
+print("\n--- Errores de conexión ---")
+
+def pedir_datos(direccion, espera):
+    try:
+        respuesta = requests.get(direccion, params=parametros, timeout=espera)
+        respuesta.raise_for_status()
+        print("Petición correcta")
+        return respuesta.json()
+    except requests.exceptions.Timeout:
+        print("Error: la API ha tardado demasiado en responder.")
+    except requests.exceptions.ConnectionError:
+        print("Error: No hay conexión")
+    except requests.exceptions.HTTPError:
+        print("Error: El servidor ha devuelto un error.")
+    
+    return None
+
+# pedir_datos() hace la petición a la API dentro de un try ("intenta esto").
+# Si todo va bien, devuelve los datos con .json(). Si algo falla, Python salta
+# al except de ese error y enseña un mensaje claro en vez de romperse:
+#   - Timeout: la API tarda más de los segundos que pongo en espera.
+#   - ConnectionError: no hay internet o la dirección no existe.
+#   - HTTPError: el servidor contesta con un error (404, 429...). Lo detecta
+#     raise_for_status(), que funciona como un portero.
+# Si ha fallado, la función devuelve None ("nada") para saber que no hay datos.
+# parametros es el diccionario de la Fase 2 (lugar, fechas y temperaturas que pido).
+
+# Pruebas: la 1ª funciona bien; las otras 3 provocan un error a propósito
+# (Timeout por no dar tiempo, HTTPError por dirección mal escrita,
+# ConnectionError por una web que no existe) para comprobar cada except.
+datos_prueba = pedir_datos(url, 30)
+datos_prueba = pedir_datos(url, 0.001)
+datos_prueba = pedir_datos(url + "xyz", 30)
+datos_prueba = pedir_datos("https://esta-web-no-existe-12345.com", 30)
+
+print("\n--- Datos ausentes ---")
+faltan = 0
+faltan_max = 0
+faltan_min = 0
+
+for t in diarios["temperature_2m_mean"]:
+    if t is None:
+        faltan = faltan + 1
+print("Días sin temperatura media:", faltan)
+
+for t in diarios["temperature_2m_max"]:
+    if t is None:
+        faltan_max = faltan_max + 1
+print("Días sin temperatura máxima:", faltan_max)
+
+for t in diarios["temperature_2m_min"]:
+    if t is None:
+        faltan_min = faltan_min + 1
+print("Días sin temperatura mínima:", faltan_min)
+
+# Un dato ausente aparece en la lista como None. No se puede sumar un número con
+# None (da TypeError), así que antes de calcular compruebo si falta alguno.
+# Cada contador empieza en 0 y el for recorre los 31 días: el for da 31 vueltas,
+# pero solo se entra en el if (y el contador sube 1) cuando el dato es None.
+# Con mis datos los tres contadores valen 0: no falta ningún día.
+
+# Si no falta ningún dato en las 3 listas, se puede calcular sin problemas.
+if faltan + faltan_max + faltan_min == 0:
+    print("Datos completos: se pueden hacer los cálculos.")
+else:
+    print("Atención: faltan datos. Hay que quitarlos antes de calcular.")
+# Sumo los tres contadores: si el total es 0, los datos están completos.
+# Si no, aviso de que hay que quitar los None antes de hacer medias, máximos, etc.
