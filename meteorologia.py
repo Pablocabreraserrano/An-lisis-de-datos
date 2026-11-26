@@ -501,3 +501,17 @@ plt.show()
 # - Sevilla está más al sur y casi a nivel del mar; Madrid más al norte y a unos 650 m de altura:
 #   cuanto más al norte y más alto, más frío. Jaén está en medio en las dos cosas.
 # - Limitación: solo es un mes de un año, así que no basta para hablar del clima de cada ciudad.
+
+print("\n--- Fase 13 -> Funciones y pruebas ---")
+
+def calcular_media(lista):
+    if len(lista) == 0:
+        return None
+    return sum(lista) / len(lista)
+
+print(calcular_media([10, 20, 30]))
+
+print(calcular_media([5]))          # un solo valor
+print(calcular_media([-2, -4]))     # temperaturas negativas
+print(calcular_media([]))           # lista vacía
+
