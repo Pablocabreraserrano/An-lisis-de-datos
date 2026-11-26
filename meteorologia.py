@@ -378,3 +378,126 @@ else:
     print("Atención: faltan datos. Hay que quitarlos antes de calcular.")
 # Sumo los tres contadores: si el total es 0, los datos están completos.
 # Si no, aviso de que hay que quitar los None antes de hacer medias, máximos, etc.
+
+print("\n--- Comprobar la clave daily ---")
+if "daily" in datos:
+    print("La respuesta tiene la clave daily.")
+else:
+    print("Error: la respuesta no tiene la clave daily.")
+# Con 'in' compruebo si la clave daily está dentro del diccionario datos antes de usarla.
+# Si no estuviera, datos["daily"] daría KeyError y el programa se pararía.
+
+print("\n--- Comprobar la longitud de las listas ---")
+if len(diarios["time"]) == len(diarios["temperature_2m_mean"]) == len(diarios["temperature_2m_max"]) == len(diarios["temperature_2m_min"]):
+    print("Las 4 listas tienen la misma longitud:", len(diarios["time"]))
+else:
+    print("Error: las listas no tienen la misma longitud.")
+# len() cuenta los elementos de cada lista y con == encadenados compruebo que las 4 son iguales.
+# Deben coincidir porque cada fecha va con su media, su máxima y su mínima (31 días).
+# Si una lista tuviera menos elementos, las temperaturas quedarían descolocadas de su día.
+
+# ¿Por qué no cambiar un dato ausente (None) por 0?
+# None no significa 0 grados, significa que NO sabemos qué temperatura hizo ese día.
+# Si pongo un 0, la mínima pasaría a ser 0 °C (parecería que heló) y la media bajaría,
+# como poner un 0 a quien no se presentó a un examen. Las conclusiones serían falsas.
+# Lo correcto es quitar los None antes de calcular, o avisar de que faltan datos.
+
+
+print("\n--- Fase 11 -> Guarda los resultados ---")
+
+import json
+
+with open("registros_enero_2025.json", "w", encoding="utf-8") as f:
+    json.dump(registros, f, ensure_ascii=False, indent=4)
+print("Guardado registros_enero_2025.json")
+# import json saca la herramienta para trabajar con archivos JSON (viene con Python).
+# with open(..., "w") abre (o crea) el archivo para escribir; f es el archivo abierto
+# y el with lo cierra solo al terminar. json.dump() vuelca el diccionario registros
+# dentro del archivo. ensure_ascii=False guarda bien las tildes e indent=4 lo deja ordenado.
+# El nombre lleva enero_2025 para que se sepa qué periodo contiene.
+
+with open("registros_enero_2025.json", "r", encoding="utf-8") as f:
+    leidos = json.load(f)
+print("Leído el 1 de enero:", leidos["2025-01-01"])
+# Para leer uso "r" (read) y json.load(), que saca los datos del archivo y me los devuelve:
+# por eso los guardo en una variable nueva, leidos.
+
+if leidos == registros:
+    print("El JSON coincide con los datos originales.")
+else:
+    print("El JSON no coincide.")
+# Con == comparo los dos diccionarios enteros (todas las fechas y todos los valores).
+# Coinciden: lo que guardé en el JSON es igual que los datos originales.
+
+with open("registros_enero_2025.csv", "w", encoding="utf-8") as f:
+    f.write("fecha,media,maxima,minima,amplitud\n")
+    for fecha in registros:
+        r = registros[fecha]
+        f.write(f"{fecha},{r['media']},{r['maxima']},{r['minima']},{r['amplitud']}\n")
+print("Guardado registros_enero_2025.csv")
+# Un CSV es una tabla en texto: una fila por línea y las columnas separadas por comas.
+# Primero escribo los encabezados y luego, con el for, una línea por cada fecha.
+# f.write() escribe exactamente lo que le doy: el \n del final es el "Enter" que pasa
+# a la línea siguiente. Sin él, los 31 días saldrían pegados en una sola línea.
+# En el f"..." uso comillas simples dentro (r['media']) para no cerrar el texto antes de tiempo.
+# El archivo tiene 32 líneas: 1 de encabezados + 31 días, e incluye la columna de amplitud.
+
+with open("medias_enero_2025.csv", "w", encoding="utf-8") as f:
+    f.write("fecha,media\n")
+    for fecha in registros:
+        r = registros[fecha]
+        f.write(f"{fecha},{r['media']}\n")
+print("Guardado medias_enero_2025.csv")
+# Segundo CSV: el mismo molde pero solo con la fecha y la temperatura media.
+# El modo tiene que ser "w" en minúscula: con "W" da ValueError (Python distingue mayúsculas).
+
+# JSON frente a CSV:
+# - JSON guarda los datos con la misma forma que un diccionario (fecha -> sus temperaturas),
+#   así que al leerlo con json.load() vuelve a ser un diccionario listo para usar en Python.
+# - CSV es una tabla sencilla que se abre con Excel y ocupa menos, pero al leerlo todo llega
+#   como texto y cada fila tiene que tener las mismas columnas.
+
+print("\n--- Fase 12 -> Compara Jaén, Madrid y Sevilla ---")
+
+ciudades = {
+    "Jaén": {"latitud": 37.7796, "longitud": -3.7849},
+    "Madrid": {"latitud": 40.4168, "longitud": 	-3.7038},
+    "Sevilla": {"latitud": 	37.3891, "longitud": 	-5.9845},
+}
+print(ciudades["Madrid"])
+# ciudades es un diccionario dentro de otro (como registros): la clave es el nombre de la
+# ciudad y dentro guardo su latitud y su longitud, que son su "dirección" en el mapa.
+
+medias_ciudades = {}
+
+for nombre in ciudades:
+    parametros["latitude"] = ciudades[nombre]["latitud"]
+    parametros["longitude"] = ciudades[nombre]["longitud"]
+    datos_ciudad = pedir_datos(url, 30)
+    medias = datos_ciudad["daily"]["temperature_2m_mean"]
+    medias_ciudades[nombre] = round(sum(medias) / len(medias), 1)
+    print(nombre, ":", medias_ciudades[nombre], "°C")
+# Para cada ciudad cambio la latitud y la longitud de parametros (el diccionario de la Fase 2)
+# antes de llamar a pedir_datos(): así la API me da los datos de esa ciudad, como cambiar
+# la dirección del GPS. Saco las 31 medias, calculo su media y la guardo en medias_ciudades.
+# Jaén sale 8.8 °C, igual que en la Fase 7: eso confirma que el programa está bien.
+
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.bar(list(medias_ciudades.keys()), list(medias_ciudades.values()), color=["orange", "green", "red"])
+ax.grid()
+ax.set(title="Temperatura media - enero 2025",
+       xlabel="Ciudades", ylabel="Temperatura media (ºC)")
+plt.savefig("medias_ciudades_enero_2025.png")
+plt.show()
+# Gráfico de barras con el mismo estilo que los de graficos.ipynb (ax, tamaño y cuadrícula).
+# keys() son los nombres de las ciudades (eje X) y values() sus medias (altura de las barras).
+# El nombre del PNG lleva el periodo, como el JSON y los CSV.
+
+# Conclusiones de la Fase 12:
+# - Sevilla fue la más cálida (11.2 °C), Jaén quedó en medio (8.8 °C) y Madrid la más fría (6.6 °C).
+# - Entre Sevilla y Madrid hay 4.6 °C de diferencia en la media de enero.
+# - Sevilla está más al sur y casi a nivel del mar; Madrid más al norte y a unos 650 m de altura:
+#   cuanto más al norte y más alto, más frío. Jaén está en medio en las dos cosas.
+# - Limitación: solo es un mes de un año, así que no basta para hablar del clima de cada ciudad.
