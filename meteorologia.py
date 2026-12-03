@@ -514,4 +514,50 @@ print(calcular_media([10, 20, 30]))
 print(calcular_media([5]))          # un solo valor
 print(calcular_media([-2, -4]))     # temperaturas negativas
 print(calcular_media([]))           # lista vacía
+# Una función es como un electrodoméstico: hace una sola tarea, recibe datos y devuelve
+# un resultado con return. calcular_media suma la lista y la divide entre cuántos hay.
+# La pruebo con casos que sé calcular de cabeza y con casos límite: un valor (5.0),
+# negativos (-3.0) y lista vacía. Con la lista vacía daba ZeroDivisionError (dividir
+# entre 0), por eso antes compruebo si está vacía y en ese caso devuelvo None.
 
+def calcular_rango(lista):
+    if lista == []:
+        return None
+    else:
+        return max(lista) - min(lista)
+
+print(calcular_rango([10, 20, 30]))
+print(calcular_rango([5]))          # un solo valor
+print(calcular_rango([-2, -4]))     # temperaturas negativas
+print(calcular_rango([]))           # lista vacía
+# calcular_rango devuelve el máximo menos el mínimo. lista == [] es otra forma de
+# preguntar si está vacía. Resultados: 20, 0 (un solo valor), 2 (-2 - (-4) = 2) y None.
+
+print("Media de enero:", round(calcular_media(diarios["temperature_2m_mean"]), 1))
+print("Rango de enero:", calcular_rango(diarios["temperature_2m_mean"]))
+# Con los datos reales la media sale 8.8 °C, igual que en las Fases 7 y 12: así compruebo
+# que la función está bien. round(..., 1) envuelve el resultado para dejar 1 decimal.
+# El rango de las medias es 10.5 °C (de 4.3 a 14.8 °C).
+
+def crear_registros(diarios):
+    resultado = {}
+    for f, med, mx, mn in zip(diarios["time"], diarios["temperature_2m_mean"], diarios["temperature_2m_max"], diarios["temperature_2m_min"]):
+        resultado[f] = {"media": med, "maxima": mx, "minima": mn}
+    return resultado
+
+nuevos = crear_registros(diarios)
+print("Registros creados:", len(nuevos))
+print("1 de enero:", nuevos["2025-01-01"])
+# crear_registros mete en una función el código de la Fase 6: recibe los datos de la API
+# y devuelve el diccionario fecha -> {media, maxima, minima}. Salen 31 registros.
+
+datos_inventados = {
+    "time": ["2025-01-01", "2025-01-02"],
+    "temperature_2m_mean": [5, -1],
+    "temperature_2m_max": [10, 3],
+    "temperature_2m_min": [0, -4],
+}
+prueba = crear_registros(datos_inventados)
+print(prueba)
+# Prueba sin depender de la API: me invento 2 días con la misma forma que los datos reales
+# (uno con temperaturas negativas) y compruebo que cada fecha queda con sus 3 valores.
